@@ -10,15 +10,20 @@ const courseRouter = require("./routes/course");
 const divisionalDataRouter = require("./routes/divisionalData");
 const referenceRouter = require("./routes/reference");
 
-let corsOptions = {
-    origin: [
-        'https://timetable.viaplanner.ca',
-        'http://localhost:3000',
-        'http://localhost:3001',
-        'http://localhost:8080',
-        'http://127.0.0.1:3000'
-    ],
-    optionsSuccessStatus: 200
+let corsOptions;
+
+if (process.env.NODE_ENV === 'production') {
+    corsOptions = {
+        origin: [
+            'https://timetable.viaplanner.ca'
+        ],
+        optionsSuccessStatus: 200
+    }
+} else if (process.env.NODE_ENV === 'development') {
+    corsOptions = {
+        origin: true,
+        optionsSuccessStatus: 200
+    }
 }
 
 const app = express();
