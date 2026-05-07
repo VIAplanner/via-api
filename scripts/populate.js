@@ -38,15 +38,6 @@ async function populateDatabase() {
 
         console.log('Successfully loaded input files');
 
-        await Course.deleteMany({});
-        await EnrolmentLegend.deleteMany({});
-        await DivisionalEnrolmentIndicator.deleteMany({});
-        await DivisionalLegend.deleteMany({});
-        await Division.deleteMany({});
-        await SessionGroup.deleteMany({});
-
-        console.log('Cleared existing data');
-
         // Course Data
         let allCourses = [];
 
@@ -63,6 +54,7 @@ async function populateDatabase() {
         }
 
         if (allCourses.length > 0) {
+            await Course.deleteMany({});
             await Course.insertMany(allCourses);
             console.log(`Inserted ${allCourses.length} courses across ${Object.keys(courseData).length} sessions`);
         }
@@ -78,6 +70,7 @@ async function populateDatabase() {
         }
 
         if (allDivisionalLegends.length > 0) {
+            await DivisionalLegend.deleteMany({});
             await DivisionalLegend.insertMany(allDivisionalLegends);
             console.log(`Inserted ${allDivisionalLegends.length} divisional legends`);
         }
@@ -93,6 +86,7 @@ async function populateDatabase() {
         }
 
         if (allDivisionalEnrolmentIndicators.length > 0) {
+            await DivisionalEnrolmentIndicator.deleteMany({});
             await DivisionalEnrolmentIndicator.insertMany(allDivisionalEnrolmentIndicators);
             console.log(`Inserted ${allDivisionalEnrolmentIndicators.length} divisional enrolment indicators`);
         }
@@ -108,12 +102,14 @@ async function populateDatabase() {
         }
 
         if (allSessions.length > 0) {
+            await SessionGroup.deleteMany({});
             await SessionGroup.insertMany(allSessions);
             console.log(`Inserted ${allSessions.length} session groups`);
         }
 
         // Divisions
         if (referenceData.divisions.length > 0) {
+            await Division.deleteMany({});
             await Division.insertMany(referenceData.divisions);
             console.log(`Inserted ${referenceData.divisions.length} divisions`);
         }

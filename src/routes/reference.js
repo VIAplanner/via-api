@@ -6,7 +6,7 @@ const router = new express.Router();
 
 const limiter = rateLimit({
     windowMs: 10 * 60 * 1000, // 10 minutes
-    max: 100 // Limit each IP to 100 requests per 10 minutes (6 seconds / request)
+    limit: 100 // Limit each IP to 100 requests per 10 minutes (6 seconds / request)
 });
 
 router.get('/referenceData', [limiter], async (req, res) => {
