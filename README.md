@@ -28,3 +28,5 @@ npm run populate
 **MONGODB_URL**: A link to the mongodb database, for example "mongodb://localhost:27017/via-api-dev"
 
 **NODE_ENV**: Either 'development' or 'production', used to loosen/enforce CORs restrictions
+
+**PORT**: The port that the backend should deploy on, defaulted to 3000 if not provided

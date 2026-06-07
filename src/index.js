@@ -1,11 +1,9 @@
 require('dotenv').config();
-require("./db/mongoose");
-
 const express = require("express");
 const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const axios = require("axios");
-
+const connectDB = require("./db/mongoose");
 const courseRouter = require("./routes/course");
 const divisionalDataRouter = require("./routes/divisionalData");
 const referenceRouter = require("./routes/reference");
@@ -15,7 +13,8 @@ let corsOptions;
 if (process.env.NODE_ENV === 'production') {
     corsOptions = {
         origin: [
-            'https://timetable.viaplanner.ca'
+            'https://api.viaplanner.net',
+            'https://viaplanner.net'
         ],
         optionsSuccessStatus: 200
     }
@@ -40,20 +39,7 @@ const port = process.env.PORT || 3000;
 
 const limiter = rateLimit({
     windowMs: 10 * 60 * 1000, // 10 minutes
-    limit: 100 // Limit each IP to 100 requests per 10 minutes (6 seconds / request)
-});
-
-if (process.env.NODE_ENV === 'production') {
-    app.use((req, res, next) => {
-        if (req.header('x-forwarded-proto') !== 'https')
-            res.redirect(`https://${req.header('host')}${req.url}`);
-        else
-            next();
-    });
-}
-
-app.get("/", cors(), (req, res) => {
-    res.redirect('https://docs.viaplanner.ca/course-api/');
+    limit: 400 // Limit each IP to 400 requests per 10 minutes
 });
 
 app.get('/health', cors(), (req, res) => {
@@ -61,13 +47,13 @@ app.get('/health', cors(), (req, res) => {
         status: 'OK',
         message: 'VIA Course API is running',
         timestamp: new Date().toISOString(),
-        version: '1.1.1'
+        version: '2.0'
     })
-})
+});
 
 app.get("/status/timetable", [cors(), limiter], async (req, res) => {
     try {
-        await axios.get("https://timetable.viaplanner.ca");
+        await axios.get("https://viaplanner.net");
         res.send({
             schemaVersion: 1,
             label: "Status",
@@ -85,5 +71,9 @@ app.get("/status/timetable", [cors(), limiter], async (req, res) => {
 });
 
 app.listen(port, () => {
-    console.log(`Server is up and running on port ${port}`)
-})
+    console.log(`Server is running on port ${port}`);
+});
+
+connectDB()
+    .then(() => console.log('Connected to MongoDB'))
+    .catch(err => console.error('Failed to connect to MongoDB:', err));

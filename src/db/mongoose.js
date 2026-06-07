@@ -1,13 +1,14 @@
-const mongoose = require("mongoose")
-require('dotenv').config()
+require('dotenv').config();
+const mongoose = require("mongoose");
 
-mongoose.connect(process.env.MONGODB_URL, {
-    serverSelectionTimeoutMS: 25000,
-    socketTimeoutMS: 45000,
-    maxPoolSize: 50,
-    minPoolSize: 10,
-    retryWrites: true
-}).catch(err => {
-    console.error('Failed to connect to MongoDB:', err);
-    process.exit(1);
-})
+const connectDB = async () => {
+    await mongoose.connect(process.env.MONGODB_URL, {
+        serverSelectionTimeoutMS: 60000,
+        socketTimeoutMS: 45000,
+        maxPoolSize: 5,
+        minPoolSize: 1,
+        retryWrites: true
+    });
+};
+
+module.exports = connectDB; 
