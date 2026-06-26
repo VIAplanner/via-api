@@ -25,7 +25,9 @@ npm run populate
 ```
 
 # .env Setup
-**MONGODB_URL**: A link to the mongodb database, for example "mongodb://localhost:27017/via-api-dev"
+**MONGODB_LOCAL_URI**
+
+**MONGODB_URI**: A link to the mongodb database targeted for production, for example "mongodb://localhost:27017/via-api-dev"
 
 **NODE_ENV**: Either 'development' or 'production', used to loosen/enforce CORs restrictions
 

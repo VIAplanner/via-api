@@ -1,5 +1,5 @@
 require('dotenv').config();
-require('../src/db/mongoose.js');
+const connectDB = require('../src/db/mongoose.js');
 
 const Course = require('../src/models/course.js');
 const EnrolmentLegend = require('../src/models/divisionalLegend.js');
@@ -11,8 +11,23 @@ const SessionGroup = require('../src/models/sessionGroup.js');
 const fs = require('fs');
 const path = require('path');
 
+const BATCH_SIZE = 500;
+
+async function insertInBatches(Model, documents, label) {
+    await Model.deleteMany({});
+    for (let i = 0; i < documents.length; i += BATCH_SIZE) {
+        const batch = documents.slice(i, i + BATCH_SIZE);
+        await Model.insertMany(batch);
+        console.log(`Inserted ${label} ${i + 1} to ${Math.min(i + BATCH_SIZE, documents.length)}`);
+    }
+    console.log(`Finished inserting ${documents.length} ${label}`);
+}
+
 async function populateDatabase() {
     try {
+        await connectDB();
+        console.log('Connected to database');
+
         console.log('Starting database population');
 
         const coursePath = path.join(__dirname, 'input', 'courses.json');
@@ -49,69 +64,50 @@ async function populateDatabase() {
                 }));
 
                 allCourses.push(...coursesWithSessionId);
-                console.log(`Processed session ${sessionId}: ${courses.length} courses`)
+                console.log(`Processed session ${sessionId}: ${courses.length} courses`);
             }
         }
 
         if (allCourses.length > 0) {
-            await Course.deleteMany({});
-            await Course.insertMany(allCourses);
-            console.log(`Inserted ${allCourses.length} courses across ${Object.keys(courseData).length} sessions`);
+            await insertInBatches(Course, allCourses, 'courses');
         }
 
         // Divisional Legends
         let allDivisionalLegends = [];
 
         for (const [division, content] of Object.entries(divisionalData.divisionalLegends)) {
-            allDivisionalLegends.push({
-                division,
-                content
-            });
+            allDivisionalLegends.push({ division, content });
         }
 
         if (allDivisionalLegends.length > 0) {
-            await DivisionalLegend.deleteMany({});
-            await DivisionalLegend.insertMany(allDivisionalLegends);
-            console.log(`Inserted ${allDivisionalLegends.length} divisional legends`);
+            await insertInBatches(DivisionalLegend, allDivisionalLegends, 'divisional legends');
         }
 
         // Divisional Enrolment Indicators
         let allDivisionalEnrolmentIndicators = [];
 
         for (const [division, codes] of Object.entries(divisionalData.divisionalEnrolmentIndicators)) {
-            allDivisionalEnrolmentIndicators.push({
-                division,
-                codes
-            });
+            allDivisionalEnrolmentIndicators.push({ division, codes });
         }
 
         if (allDivisionalEnrolmentIndicators.length > 0) {
-            await DivisionalEnrolmentIndicator.deleteMany({});
-            await DivisionalEnrolmentIndicator.insertMany(allDivisionalEnrolmentIndicators);
-            console.log(`Inserted ${allDivisionalEnrolmentIndicators.length} divisional enrolment indicators`);
+            await insertInBatches(DivisionalEnrolmentIndicator, allDivisionalEnrolmentIndicators, 'divisional enrolment indicators');
         }
 
         // Sessions
         let allSessions = [];
 
         for (const [sessionGroup, content] of Object.entries(referenceData.currentSessions)) {
-            allSessions.push({
-                group: sessionGroup,
-                ...content
-            });
+            allSessions.push({ group: sessionGroup, ...content });
         }
 
         if (allSessions.length > 0) {
-            await SessionGroup.deleteMany({});
-            await SessionGroup.insertMany(allSessions);
-            console.log(`Inserted ${allSessions.length} session groups`);
+            await insertInBatches(SessionGroup, allSessions, 'session groups');
         }
 
         // Divisions
         if (referenceData.divisions.length > 0) {
-            await Division.deleteMany({});
-            await Division.insertMany(referenceData.divisions);
-            console.log(`Inserted ${referenceData.divisions.length} divisions`);
+            await insertInBatches(Division, referenceData.divisions, 'divisions');
         }
 
         console.log('Database populated successfully');
