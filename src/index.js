@@ -52,7 +52,7 @@ app.get('/health', /*cors(),*/ async (req, res) => {
             status: 'OK',
             message: 'VIA Course API is running',
             timestamp: new Date().toISOString(),
-            version: '2.0',
+            version: '2.1',
             lastSuccessfulCourseScrape: latestCourse?.updatedAt ?? null
         })
     } catch (error) {
@@ -60,7 +60,7 @@ app.get('/health', /*cors(),*/ async (req, res) => {
             status: 'ERROR',
             message: 'Unable to load health status',
             timestamp: new Date().toISOString(),
-            version: '2.0'
+            version: '2.1'
         })
     }
 });
