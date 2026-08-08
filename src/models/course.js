@@ -1,114 +1,117 @@
 const mongoose = require("mongoose")
 const Schema = mongoose.Schema
 
-
-// course model and validation
-const timeSchema = new Schema({
-    day: {
-        type: String,
-        required: true
-    },
-    start: {
-        type: Number,
-        required: true
-    },
-    end: {
-        type: Number,
-        required: true
-    },
-    duration: {
-        type: Number,
-        required: true
-    },
-    location: {
-        type: String,
-        default: ""
-    }
-})
-
-const meetingSectionSchema = new Schema({
-    sectionCode: {
-        type: String,
-        required: true
-    },
-    instructors: {
-        type: [String],
-        required: true
-    },
-    times: [timeSchema],
-    size: {
-        type: Number,
-        default: 0,
-    },
-    enrolment: {
-        type: Number,
-        default: 0
-    },
-    method: {
-        type: String,
-        required: true
-    }
-})
-
-
 const courseSchema = new Schema({
-    id: {
-        type: String,
-        required: true,
-    },
-    courseCode: {
-        type: String,
+    sessionId: {
+        $type: String,
         required: true
     },
     name: {
-        type: String,
+        $type: String,
         required: true
     },
-    description: {
-        type: String,
-        default: ""
+    code: {
+        $type: String,
+        required: true
     },
-    division: {
+    sectionCode: String,
+    campus: String,
+    sessions: [String],
+    sections: [{
+        name: String,
         type: String,
-        default: ""
+        sectionNumber: String,
+        meetingTimes: [{
+            start: Number,
+            end: Number,
+            building: {
+                buildingCode: String,
+                buildingUrl: String
+            },
+            sessionCode: String,
+            repetition: String,
+            repetitionTime: String,
+            day: Number
+        }],
+        instructors: [{
+            firstName: String,
+            lastName: String
+        }],
+        currentEnrolment: Number,
+        maxEnrolment: Number,
+        subTitle: String,
+        cancelInd: String,
+        waitlistInd: String,
+        deliveryModes: [{
+            session: String,
+            mode: String
+        }],
+        currentWaitlist: Number,
+        enrolmentInd: String,
+        tbaInd: String,
+        openLimitInd: String,
+        notes: [{
+            name: String,
+            type: String,
+            content: String
+        }],
+        enrolmentControls: [String],
+        linkedMeetingSections: mongoose.Schema.Types.Mixed
+    }],
+    cmCourseInfo: {
+        description: String,
+        title: String,
+        levelOfInstruction: String,
+        prerequisitesText: String,
+        corequisitesText: String,
+        exclusionsText: String,
+        recommendedPreparation: String,
+        note: String,
+        division: String,
+        breadthRequirements: [String],
+        distributionRequirements: [String],
+        publicationSections: [String],
+        cmPublicationSections: [{
+            section: String,
+            subSections: mongoose.Schema.Types.Mixed
+        }]
+    },
+    primaryTeachMethod: String,
+    faculty: {
+        code: String,
+        name: String
+    },
+    coSec: {
+        code: String,
+        name: String
     },
     department: {
-        type: String,
-        default: ""
+        code: String,
+        name: String
     },
-    prerequisites: {
-        type: String,
-        default: ""
-    },
-    corequisites: {
-        type: String,
-        default: ""
-    },
-    exclusions: {
-        type: String,
-        default: ""
-    },
-    level: {
-        type: Number,
-        default: 0
-    },
-    campus: {
-        type: String,
-        default: ""
-    },
-    term: {
-        type: String,
-        default: ""
-    },
-    breadth: {
-        type: String,
-        default: ""
-    },
-    distribution: {
-        type: String,
-        default: ""
-    },
-    meeting_sections: [meetingSectionSchema]
+    title: String,
+    maxCredit: Number,
+    minCredit: Number,
+    breadths: [{
+        org: {
+            code: String,
+            name: String
+        },
+        breadthTypes: [{
+            kind: String,
+            type: String,
+            description: String,
+            code: String
+        }]
+    }],
+    notes: mongoose.Schema.Types.Mixed,
+    cancelInd: String,
+    fullyOnline: Boolean,
+    primaryFull: Boolean,
+    primaryWaitlistable: Boolean
+}, {
+    timestamps: true,
+    typeKey: '$type'
 })
 
 const Course = mongoose.model("Course", courseSchema)

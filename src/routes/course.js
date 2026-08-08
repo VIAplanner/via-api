@@ -1,68 +1,70 @@
 const express = require("express")
 const Course = require("../models/course")
-const SearchBar = require("../models/searchbar")
-const cors = require("cors")
 const rateLimit = require("express-rate-limit");
-const router = new express.Router()
-
-let corsOptions = {
-    origin: 'https://timetable.viaplanner.ca', // allow only viaplanner to use the api 
-    optionsSuccessStatus: 200
-}
-
+const router = new express.Router();
 
 const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100 // limit each IP to 100 requests per 15 minutes, so 9 requests per seconds
+    windowMs: 10 * 60 * 1000, // 10 minutes
+    limit: 100 // Limit each IP to 100 requests per 10 minutes (6 seconds / request)
 });
 
-
-// route to get all course data for the search bar
-router.get("/courses/searchbar", [limiter, cors(corsOptions)], async (req, res) => {
+// Search for courses by code, also filtering by division and session
+router.get('/courses/:searchTerm', [limiter], async (req, res) => {
     try {
-        const searchBarValues = await SearchBar.findOne({})
-        res.send(searchBarValues.values)
-    } catch (e) {
-        res.status(500).send({ message: e.message })
-    }
-})
+        const searchTerm = req.params.searchTerm;
+        const page = parseInt(req.query.page) || 1;
+        const limit = Math.min(parseInt(req.query.limit) || 5, 5);
 
-// route for getting data about a specific course
-router.get("/courses/:courseCode", [limiter, cors(corsOptions)], async (req, res) => {
-
-    try {
-
-        const course = await Course.findOne({ courseCode: req.params.courseCode })
-
-        if (!course) {
-            res.status(404).send({ message: "no course exist with this code" })
-        }
-        else {
-            res.send(course)
+        let sessions = req.query.sessions;
+        if (sessions) {
+            sessions = Array.isArray(sessions) ? sessions : sessions.split(',');
         }
 
-    } catch (e) {
-        res.status(500).send({ message: e.message })
+        let divisions = req.query.divisions;
+        if (divisions) {
+            divisions = Array.isArray(divisions) ? divisions : divisions.split(',');
+        }
+
+        const searchQuery = {
+            $or: [
+                { code: { $regex: searchTerm, $options: 'i' } },
+            ]
+        };
+
+        if (sessions && sessions.length > 0) {
+            searchQuery.sessionId = { $in: sessions }
+        }
+
+        if (divisions && divisions.length > 0) {
+            searchQuery['faculty.code'] = {
+                $in: divisions.map(division => new RegExp(division, 'i'))
+            }
+        }
+
+        const courses = await Course.find(searchQuery)
+            .limit(limit)
+            .skip((page - 1) * limit)
+            .sort({ code: 1 })
+
+        const total = await Course.countDocuments(searchQuery);
+
+        const finalCourses = courses.slice(0, limit);
+
+        res.send({
+            courses: finalCourses,
+            totalPages: Math.ceil(total / limit),
+            currentPage: page,
+            total,
+            searchTerm,
+            pageInfo: {
+                hasNextPage: page < Math.ceil(total / limit),
+                hasPreviousPage: page > 1,
+                itemsOnPage: finalCourses.length
+            }
+        });
+    } catch (error) {
+        res.status(500).send({ message: error.message });
     }
-
-})
-
-// route for create a course
-router.post("/courses", cors(), async (req, res) => {
-
-    if(req.headers["x-api-key"] !== process.env.API_KEY){
-        return res.status(400).send({ message: "Invalid api key" })
-    }
-
-    try {
-        const currCourse = new Course(req.body)
-
-        await currCourse.save()
-        res.status(201).send({ message: "course created successfully" })
-    } catch (e) {
-        res.status(500).send({ message: e.message })
-    }
-
-})
+});
 
 module.exports = router
