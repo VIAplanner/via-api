@@ -3,6 +3,7 @@ const express = require("express");
 // const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const axios = require("axios");
+const Course = require("./models/course");
 const courseRouter = require("./routes/course");
 const divisionalDataRouter = require("./routes/divisionalData");
 const referenceRouter = require("./routes/reference");
@@ -43,13 +44,25 @@ const limiter = rateLimit({
     limit: 600
 });
 
-app.get('/health', /*cors(),*/ (req, res) => {
-    res.json({
-        status: 'OK',
-        message: 'VIA Course API is running',
-        timestamp: new Date().toISOString(),
-        version: '2.0'
-    })
+app.get('/health', /*cors(),*/ async (req, res) => {
+    try {
+        const latestCourse = await Course.findOne({}, { updatedAt: 1 }).sort({ updatedAt: -1 }).lean();
+
+        res.json({
+            status: 'OK',
+            message: 'VIA Course API is running',
+            timestamp: new Date().toISOString(),
+            version: '2.0',
+            lastSuccessfulCourseScrape: latestCourse?.updatedAt ?? null
+        })
+    } catch (error) {
+        res.status(500).json({
+            status: 'ERROR',
+            message: 'Unable to load health status',
+            timestamp: new Date().toISOString(),
+            version: '2.0'
+        })
+    }
 });
 
 app.get("/status/timetable", [/*cors(),*/ limiter], async (req, res) => {
